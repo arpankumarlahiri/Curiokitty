@@ -1,0 +1,62 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String     @id @default(cuid())
+  email     String     @unique
+  name      String?
+  image     String?
+  password  String?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  surveys   Survey[]
+  responses Response[]
+
+  @@map("users")
+}
+
+model Survey {
+  id          String     @id @default(cuid())
+  title       String
+  description String?
+  surveyJson  Json       // SurveyJS schema
+  published   Boolean    @default(false)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  userId      String
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  responses Response[]
+
+  @@index([userId])
+  @@map("surveys")
+}
+
+model Response {
+  id        String   @id @default(cuid())
+  data      Json     // Response data from survey
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId    String
+  surveyId  String
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  survey Survey @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+
+  // One response per user per survey
+  @@unique([userId, surveyId])
+  @@index([userId])
+  @@index([surveyId])
+  @@map("responses")
+}
